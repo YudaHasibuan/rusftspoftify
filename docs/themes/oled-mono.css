@@ -1,0 +1,26 @@
+/* RustSpotify Theme Preset — OLED Mono + Pulse
+ * Salin isi file ini ke:
+ *   Windows: %LOCALAPPDATA%\rustspotify\custom.css
+ *   Linux:   ~/.local/share/rustspotify/custom.css
+ *   macOS:   ~/Library/Application Support/rustspotify/custom.css
+ * Perubahan langsung diterapkan otomatis (hot-reload).
+ */
+
+:root {
+  --bg-top: #121212;
+  --bg-bottom: #050505;
+  --bg-glow: rgba(255, 255, 255, 0.08);
+  --accent: #d4f765;
+  --text-color: #fafafa;
+  --muted-color: #a1a1aa;
+  --faint-color: #71717a;
+  --ink-color: #0b0d04;
+  --surface-bg: #121212;
+  --surface-border: rgba(255, 255, 255, 0.10);
+  --button-bg: rgba(255, 255, 255, 0.06);
+  --button-hover-bg: rgba(212, 247, 101, 0.16);
+  --play-bg: #d4f765;
+  --play-color: #0b0d04;
+  --glass-tint: 0.10;
+  --blur: 18px;
+}

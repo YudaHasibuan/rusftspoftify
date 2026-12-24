@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RustSpotify — Konsep Desain Modern Minimal Dark</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #090b0c;
+      --card: #121517;
+      --border: rgba(255, 255, 255, 0.10);
+      --foreground: #f4f6f5;
+      --muted-foreground: #9aa5a0;
+    }
+    * { box-sizing: border-box; }
+    .app-shell {
+      transition: background 0.45s cubic-bezier(.22,1,.36,1), border-color 0.45s cubic-bezier(.22,1,.36,1), color 0.35s ease;
+    }
+    .glass-panel {
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      transition: background 0.45s cubic-bezier(.22,1,.36,1), border-color 0.45s cubic-bezier(.22,1,.36,1), box-shadow 0.45s ease, width 0.32s cubic-bezier(.22,1,.36,1), border-radius 0.35s ease;
+    }
+    .spring-card {
+      transition: transform 0.22s cubic-bezier(.22,1,.36,1), background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .spring-card:hover { transform: translateY(-2px) scale(1.012); }
+    .spring-card:hover .play-reveal { opacity: 1; transform: translateY(0) scale(1); }
+    .play-reveal { opacity: 0.9; transform: scale(0.96); transition: opacity 0.2s ease, transform 0.22s cubic-bezier(.22,1,.36,1), background 0.25s ease; }
+    .cover-card:hover .cover-play { opacity: 1; transform: translateY(0) scale(1); }
+    .cover-play { opacity: 0; transform: translateY(8px) scale(0.92); transition: all 0.24s cubic-bezier(.22,1,.36,1); }
+    .nav-pill { transition: background 0.22s ease, color 0.22s ease, border-color 0.22s ease; }
+    .eq-bar { transition: height 0.18s ease; transform-origin: bottom; }
+    @keyframes eqPulse1 { 0%,100%{height:25%} 50%{height:92%} }
+    @keyframes eqPulse2 { 0%,100%{height:80%} 50%{height:30%} }
+    @keyframes eqPulse3 { 0%,100%{height:45%} 50%{height:100%} }
+    .playing .b1 { animation: eqPulse1 0.85s ease-in-out infinite; }
+    .playing .b2 { animation: eqPulse2 0.72s ease-in-out infinite; }
+    .playing .b3 { animation: eqPulse3 0.95s ease-in-out infinite; }
+    @keyframes ambientDrift {
+      0%,100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-2%, 2%) scale(1.04); }
+    }
+    .ambient-orb { animation: ambientDrift 12s ease-in-out infinite; transition: background 0.6s ease, opacity 0.6s ease; }
+    .sidebar-text { transition: opacity 0.18s ease, width 0.2s ease; }
+    .collapsed .sidebar-text { opacity: 0; width: 0; overflow: hidden; display: none; }
+    .collapsed .nav-row { justify-content: center; padding-left: 0; padding-right: 0; }
+    input[type="range"].mini-slider { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+    input[type="range"].mini-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 999px;
+      background: var(--accent-hex, #10b981); border: 2px solid #090a0b; margin-top: -4px;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].mini-slider:hover::-webkit-slider-thumb { transform: scale(1.2); }
+    input[type="range"].mini-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: rgba(255,255,255,0.16); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto space-y-5">
+
+    <!-- Header & Design Switcher -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[var(--border)] pb-4">
+      <div>
+        <div class="text-xs font-medium uppercase tracking-wider text-[var(--muted-foreground)]">Modern Minimal Dark · Bentuk &amp; Animasi Tetap</div>
+        <h1 class="text-xl sm:text-2xl font-bold mt-1">Pilih Konsep Desain Baru</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          Keempat konsep mempertahankan geometri asli Rustify (floating rounded sidebar, top search pill, quick-pick 3×2, shelf horizontal, floating player capsule, dan animasi hover/spring/collapse).
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnViewHome" onclick="setView('home')" class="px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border)] transition">Home</button>
+        <button id="btnViewEq" onclick="setView('eq')" class="px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border)] transition">Equalizer</button>
+        <button onclick="toggleSidebar()" class="px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--card)] hover:opacity-80 transition">Toggle Rail</button>
+      </div>
+    </div>
+
+    <!-- 4 Preset Cards Selector -->
+    <div id="presetGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+    <!-- Live Interactive Desktop App Mockup -->
+    <div id="appFrame" class="app-shell relative overflow-hidden rounded-[22px] border p-2.5 sm:p-3 shadow-2xl" style="min-height: 560px;">
+      <!-- Ambient Orb -->
+      <div id="ambientOrb" class="ambient-orb pointer-events-none absolute -top-24 right-0 w-[420px] h-[360px] rounded-full blur-[90px]"></div>
+
+      <!-- Window Chrome -->
+      <div class="relative z-10 flex items-center justify-between px-2 pb-2.5">
+        <div class="flex items-center gap-2">
+          <div id="brandDot" class="w-2.5 h-2.5 rounded-full"></div>
+          <span id="chromeTitle" class="text-xs font-semibold tracking-tight opacity-85">RustSpotify</span>
+          <span class="text-xs opacity-40">· Preview</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-2.5 h-2.5 rounded-full bg-white/15"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-white/15"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-white/25"></div>
+        </div>
+      </div>
+
+      <!-- Body Row: Floating Sidebar + Main Content -->
+      <div class="relative z-10 flex gap-3" style="min-height: 430px;">
+
+        <!-- Floating Sidebar -->
+        <aside id="sidebar" class="glass-panel shrink-0 rounded-[22px] border p-3 flex flex-col justify-between" style="width: 214px;">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between px-1.5">
+              <span class="sidebar-text text-sm font-bold tracking-tight">Library</span>
+              <button onclick="toggleSidebar()" title="Collapse / Expand Rail" class="w-7 h-7 rounded-full flex items-center justify-center hover:bg-white/10 transition text-xs opacity-70">
+                <span id="collapseIcon">&lsaquo;</span>
+              </button>
+            </div>
+
+            <nav class="space-y-1 text-xs">
+              <button class="nav-row nav-pill w-full flex items-center gap-2.5 px-3 py-2 rounded-full font-semibold" data-active="true" id="navHome" onclick="setView('home')">
+                <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+                <span class="sidebar-text">Home</span>
+              </button>
+              <button class="nav-row nav-pill w-full flex items-center gap-2.5 px-3 py-2 rounded-full opacity-70 hover:opacity-100 hover:bg-white/5">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                <span class="sidebar-text">Search</span>
+              </button>
+              <button class="nav-row nav-pill w-full flex items-center gap-2.5 px-3 py-2 rounded-full opacity-70 hover:opacity-100 hover:bg-white/5">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                <span class="sidebar-text">Your Library</span>
+              </button>
+              <button class="nav-row nav-pill w-full flex items-center gap-2.5 px-3 py-2 rounded-full opacity-70 hover:opacity-100 hover:bg-white/5">
+                <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.2-8.5C1.2 9.4 3.2 5.5 7 5.5c2 0 3.5 1.1 5 2.7 1.5-1.6 3-2.7 5-2.7 3.8 0 5.8 3.9 4.2 7C19 16.5 12 21 12 21z"/></svg>
+                <span class="sidebar-text">Liked Songs</span>
+              </button>
+              <button class="nav-row nav-pill w-full flex items-center gap-2.5 px-3 py-2 rounded-full opacity-70 hover:opacity-100 hover:bg-white/5" id="navEq" onclick="setView('eq')">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+                <span class="sidebar-text">Equalizer</span>
+              </button>
+            </nav>
+
+            <div class="sidebar-text pt-2 border-t border-white/8">
+              <div class="flex items-center justify-between px-2 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider opacity-45">Saved</span>
+                <span class="text-xs opacity-50">+</span>
+              </div>
+              <div class="space-y-1.5 text-xs">
+                <div class="flex items-center gap-2.5 px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer">
+                  <div class="w-7 h-7 rounded-full shrink-0" style="background: linear-gradient(135deg,#334155,#0f172a)"></div>
+                  <span class="truncate opacity-85">Night Drive Mix</span>
+                </div>
+                <div class="flex items-center gap-2.5 px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer">
+                  <div class="w-7 h-7 rounded-full shrink-0" style="background: linear-gradient(135deg,#1e293b,#475569)"></div>
+                  <span class="truncate opacity-85">Late Focus</span>
+                </div>
+                <div class="flex items-center gap-2.5 px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer">
+                  <div class="w-7 h-7 rounded-full shrink-0" style="background: linear-gradient(135deg,#0f172a,#374151)"></div>
+                  <span class="truncate opacity-85">Synth Minimal</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button class="nav-row w-full flex items-center gap-2.5 px-3 py-2 rounded-full text-xs opacity-70 hover:opacity-100 hover:bg-white/5 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span class="sidebar-text">Settings</span>
+          </button>
+        </aside>
+
+        <!-- Main Column -->
+        <main class="flex-1 min-w-0 flex flex-col gap-4 px-1">
+          <!-- Top Bar -->
+          <div class="flex items-center gap-3">
+            <div class="glass-panel flex items-center gap-1 rounded-full border px-1.5 py-1">
+              <button class="w-6 h-6 rounded-full hover:bg-white/10 text-xs opacity-70">&lsaquo;</button>
+              <button class="w-6 h-6 rounded-full hover:bg-white/10 text-xs opacity-40">&rsaquo;</button>
+            </div>
+            <div id="searchPill" class="glass-panel flex-1 max-w-md mx-auto flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs">
+              <svg class="w-3.5 h-3.5 opacity-50 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+              <span class="opacity-50 truncate">Search songs, artists, podcasts or paste a link</span>
+            </div>
+            <div class="w-8 h-8 rounded-full border border-white/15 shrink-0 flex items-center justify-center text-xs font-bold" id="avatarCircle">A</div>
+          </div>
+
+          <!-- HOME VIEW -->
+          <div id="homeView" class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Good afternoon</h2>
+              <div id="chipRow" class="flex items-center gap-1.5">
+                <button class="chip px-3 py-1 rounded-full text-xs font-medium border transition" data-chip="All" onclick="setChip('All')">All</button>
+                <button class="chip px-3 py-1 rounded-full text-xs font-medium border transition" data-chip="Music" onclick="setChip('Music')">Music</button>
+                <button class="chip px-3 py-1 rounded-full text-xs font-medium border transition" data-chip="Podcasts" onclick="setChip('Podcasts')">Podcasts</button>
+              </div>
+            </div>
+
+            <!-- 3x2 Quick Pick Cards -->
+            <div id="quickGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+
+            <!-- Shelf -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold tracking-tight">Made For You</h3>
+                <div class="flex items-center gap-1.5">
+                  <button class="w-6 h-6 rounded-full border border-white/10 text-xs opacity-60 hover:opacity-100">&lsaquo;</button>
+                  <button class="w-6 h-6 rounded-full border border-white/10 text-xs opacity-60 hover:opacity-100">&rsaquo;</button>
+                </div>
+              </div>
+              <div id="shelfGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+            </div>
+          </div>
+
+          <!-- EQUALIZER VIEW -->
+          <div id="eqView" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-xl font-bold tracking-tight">Equalizer</h2>
+                <p class="text-xs opacity-55">6-band Basic mode · Live response curve</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-medium border border-white/12 opacity-80">Basic</span>
+                <span id="eqActivePill" class="px-3 py-1 rounded-full text-xs font-semibold">Spectrum</span>
+              </div>
+            </div>
+
+            <div id="eqCard" class="glass-panel rounded-[20px] border p-4 space-y-4">
+              <div class="w-full overflow-x-auto">
+                <svg id="eqSvg" viewBox="0 0 600 180" class="w-full h-44">
+                  <line x1="20" y1="30" x2="580" y2="30" stroke="rgba(255,255,255,0.06)" />
+                  <line x1="20" y1="90" x2="580" y2="90" stroke="rgba(255,255,255,0.14)" stroke-dasharray="4 4" />
+                  <line x1="20" y1="150" x2="580" y2="150" stroke="rgba(255,255,255,0.06)" />
+                  <path id="eqArea" d="" fill-opacity="0.16"></path>
+                  <path id="eqLine" d="" fill="none" stroke-width="3" stroke-linecap="round"></path>
+                  <g id="eqNodes"></g>
+                </svg>
+              </div>
+              <div class="grid grid-cols-6 gap-2 text-center text-xs">
+                <label class="space-y-1 opacity-75"><span>60 Hz</span><input type="range" min="-6" max="6" value="2" oninput="setBand(0,this.value)" class="mini-slider w-full"/></label>
+                <label class="space-y-1 opacity-75"><span>150 Hz</span><input type="range" min="-6" max="6" value="1" oninput="setBand(1,this.value)" class="mini-slider w-full"/></label>
+                <label class="space-y-1 opacity-75"><span>400 Hz</span><input type="range" min="-6" max="6" value="-4" oninput="setBand(2,this.value)" class="mini-slider w-full"/></label>
+                <label class="space-y-1 opacity-75"><span>1 kHz</span><input type="range" min="-6" max="6" value="0" oninput="setBand(3,this.value)" class="mini-slider w-full"/></label>
+                <label class="space-y-1 opacity-75"><span>2.4 kHz</span><input type="range" min="-6" max="6" value="3" oninput="setBand(4,this.value)" class="mini-slider w-full"/></label>
+                <label class="space-y-1 opacity-75"><span>15 kHz</span><input type="range" min="-6" max="6" value="2" oninput="setBand(5,this.value)" class="mini-slider w-full"/></label>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <!-- Floating Bottom Player Capsule -->
+      <div id="playerBar" class="glass-panel relative z-20 mt-3 rounded-[22px] border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <!-- Left Track -->
+        <div class="flex items-center gap-3 min-w-[180px]">
+          <div id="nowArt" class="w-11 h-11 rounded-[10px] shrink-0 relative overflow-hidden flex items-end justify-center pb-1.5 gap-[2px]" style="background: linear-gradient(135deg,#1f2937,#0b0f14)">
+            <div class="eq-bar b1 w-[3px] h-2 rounded-full bg-white/90"></div>
+            <div class="eq-bar b2 w-[3px] h-4 rounded-full bg-white/90"></div>
+            <div class="eq-bar b3 w-[3px] h-3 rounded-full bg-white/90"></div>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate">Midnight Telemetry</div>
+            <div class="text-xs opacity-55 truncate">Minimal Signal</div>
+          </div>
+        </div>
+
+        <!-- Center Controls -->
+        <div class="flex-1 min-w-[220px] max-w-md flex flex-col items-center gap-1.5">
+          <div class="flex items-center gap-4">
+            <button class="opacity-50 hover:opacity-100 text-xs transition">&#8645;</button>
+            <button class="opacity-70 hover:opacity-100 text-sm transition">&#9664;&#9664;</button>
+            <button id="playBtn" onclick="togglePlay()" class="w-9 h-9 rounded-full flex items-center justify-center transition transform active:scale-95 hover:scale-105 shadow-lg">
+              <span id="playIcon" class="text-sm leading-none ml-0.5">&#9654;</span>
+            </button>
+            <button class="opacity-70 hover:opacity-100 text-sm transition">&#9654;&#9654;</button>
+            <button class="opacity-50 hover:opacity-100 text-xs transition">&#8635;</button>
+          </div>
+          <div class="w-full flex items-center gap-2 text-xs opacity-55 tabular-nums">
+            <span id="timeCur">1:36</span>
+            <div class="flex-1 h-1 rounded-full bg-white/12 overflow-hidden cursor-pointer" onclick="scrub(event)">
+              <div id="progressFill" class="h-full rounded-full transition-all duration-150" style="width: 52%;"></div>
+            </div>
+            <span>3:07</span>
+          </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="hidden sm:flex items-center gap-2.5">
+          <button onclick="setView('eq')" class="text-xs opacity-60 hover:opacity-100 transition">EQ</button>
+          <div class="w-16 h-1 rounded-full bg-white/15 overflow-hidden">
+            <div id="volFill" class="h-full w-3/4 rounded-full"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Token Mapper Panel (maps straight to css.rs & ui_kit.rs) -->
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm font-semibold">Mapping Token ke Codebase Rust</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Nilai di bawah langsung siap diterapkan ke <code>crates/rustify/src/css.rs</code> &amp; <code>ui_kit.rs</code> (<code>Look</code>).</p>
+        </div>
+        <span id="activeNameBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-[var(--border)]"></span>
+      </div>
+      <div id="tokenGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const THEMES = {
+      emerald: {
+        name: "Obsidian Emerald",
+        tag: "Clean Hi-Fi",
+        desc: "Hitam obsidian matte, border 1px tajam, aksen emerald elektrik.",
+        bgTop: "#111514",
+        bgBottom: "#08090A",
+        surface: "rgba(18, 22, 21, 0.84)",
+        card: "rgba(255, 255, 255, 0.045)",
+        cardHover: "rgba(255, 255, 255, 0.08)",
+        border: "rgba(255, 255, 255, 0.08)",
+        text: "#F4F6F5",
+        muted: "#9AA5A0",
+        accent: "#10B981",
+        ink: "#04140E",
+        orb: "rgba(16, 185, 129, 0.22)",
+        radius: "22px",
+        blur: "24",
+        tint: "0.14",
+        row: "50",
+        gap: "12"
+      },
+      indigo: {
+        name: "Carbon Indigo",
+        tag: "Sleek Modern",
+        desc: "Slate karbon dalam dengan glow indigo halus & kedalaman kaca.",
+        bgTop: "#141826",
+        bgBottom: "#0A0C12",
+        surface: "rgba(20, 24, 38, 0.80)",
+        card: "rgba(255, 255, 255, 0.05)",
+        cardHover: "rgba(129, 140, 248, 0.14)",
+        border: "rgba(148, 163, 184, 0.14)",
+        text: "#F3F4F8",
+        muted: "#9BA3B8",
+        accent: "#818CF8",
+        ink: "#0F1226",
+        orb: "rgba(99, 102, 241, 0.28)",
+        radius: "24px",
+        blur: "28",
+        tint: "0.18",
+        row: "48",
+        gap: "12"
+      },
+      cyan: {
+        name: "Graphite Cyan",
+        tag: "Studio Precision",
+        desc: "Graphite dingin dengan aksen ice-cyan seperti instrumen audio.",
+        bgTop: "#101920",
+        bgBottom: "#070B0E",
+        surface: "rgba(14, 21, 27, 0.86)",
+        card: "rgba(255, 255, 255, 0.04)",
+        cardHover: "rgba(34, 211, 238, 0.11)",
+        border: "rgba(56, 189, 248, 0.13)",
+        text: "#EFF6FA",
+        muted: "#8BA3B2",
+        accent: "#22D3EE",
+        ink: "#04161B",
+        orb: "rgba(34, 211, 238, 0.20)",
+        radius: "18px",
+        blur: "20",
+        tint: "0.12",
+        row: "48",
+        gap: "10"
+      },
+      mono: {
+        name: "OLED Mono + Pulse",
+        tag: "Ultra Minimal",
+        desc: "Hitam murni OLED, tipografi putih tajam, aksen lime hanya saat aktif.",
+        bgTop: "#121212",
+        bgBottom: "#050505",
+        surface: "rgba(18, 18, 18, 0.90)",
+        card: "rgba(255, 255, 255, 0.055)",
+        cardHover: "rgba(255, 255, 255, 0.10)",
+        border: "rgba(255, 255, 255, 0.10)",
+        text: "#FAFAFA",
+        muted: "#A1A1AA",
+        accent: "#D4F765",
+        ink: "#0B0D04",
+        orb: "rgba(255, 255, 255, 0.08)",
+        radius: "20px",
+        blur: "18",
+        tint: "0.10",
+        row: "52",
+        gap: "12"
+      }
+    };
+
+    const QUICK = [
+      { t: "Night Drive", s: "Playlist", g: "linear-gradient(135deg,#0f766e,#111827)" },
+      { t: "Deep Focus", s: "Mix", g: "linear-gradient(135deg,#3730a3,#0f172a)" },
+      { t: "Liked Songs", s: "342 tracks", g: "linear-gradient(135deg,#334155,#0f172a)" },
+      { t: "Analog Drift", s: "Artist", g: "linear-gradient(135deg,#155e75,#090d16)" },
+      { t: "Release Radar", s: "Weekly", g: "linear-gradient(135deg,#1f2937,#111827)" },
+      { t: "Lo-Fi Signal", s: "Album", g: "linear-gradient(135deg,#3f3f46,#09090b)" }
+    ];
+
+    const SHELF = [
+      { t: "Daily Mix 01", s: "Synth, Ambient", g: "linear-gradient(145deg,#1e293b,#090d16)" },
+      { t: "Daily Mix 02", s: "Electronic", g: "linear-gradient(145deg,#0f3d3e,#090d16)" },
+      { t: "Daily Mix 03", s: "Minimal Beats", g: "linear-gradient(145deg,#2e2a54,#090d16)" },
+      { t: "Daily Mix 04", s: "Chillwave", g: "linear-gradient(145deg,#27272a,#09090b)" },
+      { t: "Daily Mix 05", s: "Late Session", g: "linear-gradient(145deg,#1f3a4d,#070b0e)" }
+    ];
+
+    let activeKey = "emerald";
+    let isPlaying = true;
+    let isCollapsed = false;
+    let activeChip = "All";
+    let bands = [2, 1, -4, 0, 3, 2];
+
+    function renderPresetGrid() {
+      const el = document.getElementById("presetGrid");
+      el.innerHTML = Object.entries(THEMES).map(([k, th]) => {
+        const active = k === activeKey;
+        return `
+          <button onclick="applyTheme('${k}')" class="text-left p-3 rounded-xl border transition spring-card bg-[var(--card)]"
+            style="border-color: ${active ? th.accent : 'var(--border)'}; box-shadow: ${active ? '0 0 0 1px ' + th.accent : 'none'};">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-full border border-white/20" style="background:${th.accent}"></span>
+                <span class="text-xs font-bold">${th.name}</span>
+              </div>
+              <span class="text-xs opacity-60">${th.tag}</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1.5 leading-snug">${th.desc}</p>
+            <div class="flex items-center gap-1.5 mt-2.5">
+              <span class="h-2.5 flex-1 rounded-full" style="background:${th.bgBottom}; border:1px solid ${th.border}"></span>
+              <span class="h-2.5 flex-1 rounded-full" style="background:${th.surface}; border:1px solid ${th.border}"></span>
+              <span class="h-2.5 flex-1 rounded-full" style="background:${th.accent}"></span>
+            </div>
+          </button>`;
+      }).join("");
+    }
+
+    function applyTheme(key) {
+      activeKey = key;
+      const th = THEMES[key];
+      const frame = document.getElementById("appFrame");
+      frame.style.setProperty("--accent-hex", th.accent);
+      frame.style.background = `linear-gradient(155deg, ${th.bgTop} 0%, ${th.bgBottom} 100%)`;
+      frame.style.borderColor = th.border;
+      frame.style.color = th.text;
+
+      document.getElementById("ambientOrb").style.background = th.orb;
+      document.getElementById("brandDot").style.background = th.accent;
+      document.getElementById("avatarCircle").style.background = th.cardHover;
+
+      ["sidebar", "playerBar", "searchPill", "eqCard"].forEach(id => {
+        const node = document.getElementById(id);
+        node.style.background = th.surface;
+        node.style.borderColor = th.border;
+        if (id === "sidebar" || id === "playerBar") node.style.borderRadius = th.radius;
+      });
+
+      const playBtn = document.getElementById("playBtn");
+      playBtn.style.background = th.accent;
+      playBtn.style.color = th.ink;
+      document.getElementById("progressFill").style.background = th.accent;
+      document.getElementById("volFill").style.background = th.accent;
+      document.getElementById("eqActivePill").style.background = th.accent;
+      document.getElementById("eqActivePill").style.color = th.ink;
+
+      updateNavColors();
+      renderChips();
+      renderQuick();
+      renderShelf();
+      renderEq();
+      renderTokens();
+      renderPresetGrid();
+      if (isPlaying) document.getElementById("nowArt").classList.add("playing");
+    }
+
+    function updateNavColors() {
+      const th = THEMES[activeKey];
+      const eqOpen = !document.getElementById("eqView").classList.contains("hidden");
+      const navHome = document.getElementById("navHome");
+      const navEq = document.getElementById("navEq");
+      [navHome, navEq].forEach(n => {
+        n.style.background = "transparent";
+        n.style.color = th.muted;
+        n.style.opacity = "0.78";
+      });
+      const act = eqOpen ? navEq : navHome;
+      act.style.background = th.cardHover;
+      act.style.color = th.text;
+      act.style.opacity = "1";
+    }
+
+    function renderChips() {
+      const th = THEMES[activeKey];
+      document.querySelectorAll(".chip").forEach(btn => {
+        const on = btn.dataset.chip === activeChip;
+        btn.style.background = on ? th.accent : th.card;
+        btn.style.color = on ? th.ink : th.text;
+        btn.style.borderColor = on ? th.accent : th.border;
+      });
+    }
+
+    function renderQuick() {
+      const th = THEMES[activeKey];
+      document.getElementById("quickGrid").innerHTML = QUICK.map(q => `
+        <div class="spring-card flex items-center justify-between gap-2.5 pr-2.5 rounded-[12px] border overflow-hidden cursor-pointer"
+          style="background:${th.card}; border-color:${th.border}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-12 h-12 shrink-0" style="background:${q.g}"></div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">${q.t}</div>
+              <div class="text-xs truncate" style="color:${th.muted}">${q.s}</div>
+            </div>
+          </div>
+          <div class="play-reveal w-7 h-7 rounded-full shrink-0 flex items-center justify-center shadow"
+            style="background:${th.accent}; color:${th.ink}">
+            <span class="text-xs ml-0.5">&#9654;</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderShelf() {
+      const th = THEMES[activeKey];
+      document.getElementById("shelfGrid").innerHTML = SHELF.map((s, i) => `
+        <div class="cover-card spring-card p-2.5 rounded-[16px] border cursor-pointer"
+          style="background:${th.card}; border-color:${th.border}">
+          <div class="relative aspect-square rounded-[12px] overflow-hidden mb-2" style="background:${s.g}">
+            <div class="absolute bottom-2 left-2 px-1.5 py-0.5 rounded text-xs font-bold" style="background:${th.accent}; color:${th.ink}">0${i+1}</div>
+            <div class="cover-play absolute bottom-2 right-2 w-8 h-8 rounded-full flex items-center justify-center shadow-lg"
+              style="background:${th.accent}; color:${th.ink}">
+              <span class="text-xs ml-0.5">&#9654;</span>
+            </div>
+          </div>
+          <div class="text-xs font-semibold truncate">${s.t}</div>
+          <div class="text-xs truncate" style="color:${th.muted}">${s.s}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderEq() {
+      const th = THEMES[activeKey];
+      const xs = [40, 144, 248, 352, 456, 560];
+      const ys = bands.map(v => 90 - v * 9.5);
+      let d = `M ${xs[0]} ${ys[0]}`;
+      for (let i = 0; i < xs.length - 1; i++) {
+        const cx = (xs[i] + xs[i+1]) / 2;
+        d += ` C ${cx} ${ys[i]}, ${cx} ${ys[i+1]}, ${xs[i+1]} ${ys[i+1]}`;
+      }
+      document.getElementById("eqLine").setAttribute("d", d);
+      document.getElementById("eqLine").setAttribute("stroke", th.accent);
+      document.getElementById("eqArea").setAttribute("d", `${d} L ${xs[xs.length-1]} 160 L ${xs[0]} 160 Z`);
+      document.getElementById("eqArea").setAttribute("fill", th.accent);
+      document.getElementById("eqNodes").innerHTML = xs.map((x, i) => `
+        <circle cx="${x}" cy="${ys[i]}" r="7" fill="${th.text}" stroke="${th.accent}" stroke-width="3"></circle>
+      `).join("");
+    }
+
+    function renderTokens() {
+      const th = THEMES[activeKey];
+      document.getElementById("activeNameBadge").textContent = th.name;
+      document.getElementById("activeNameBadge").style.borderColor = th.accent;
+      const items = [
+        ["bg_top", th.bgTop],
+        ["bg_bottom", th.bgBottom],
+        ["accent", th.accent],
+        ["text", th.text],
+        ["muted", th.muted],
+        ["radius / blur", `${th.radius} / ${th.blur}px`]
+      ];
+      document.getElementById("tokenGrid").innerHTML = items.map(([k, v]) => `
+        <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] flex items-center gap-2">
+          ${v.startsWith("#") ? `<span class="w-4 h-4 rounded border border-white/15 shrink-0" style="background:${v}"></span>` : ""}
+          <div class="min-w-0">
+            <div class="text-xs text-[var(--muted-foreground)] font-mono truncate">${k}</div>
+            <div class="text-xs font-semibold font-mono truncate">${v}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function setView(v) {
+      const isEq = v === "eq";
+      document.getElementById("homeView").classList.toggle("hidden", isEq);
+      document.getElementById("eqView").classList.toggle("hidden", !isEq);
+      document.getElementById("btnViewHome").style.opacity = isEq ? "0.65" : "1";
+      document.getElementById("btnViewEq").style.opacity = isEq ? "1" : "0.65";
+      updateNavColors();
+      if (isEq) renderEq();
+    }
+
+    function setChip(c) {
+      activeChip = c;
+      renderChips();
+    }
+
+    function setBand(i, val) {
+      bands[i] = Number(val);
+      renderEq();
+    }
+
+    function toggleSidebar() {
+      isCollapsed = !isCollapsed;
+      const sb = document.getElementById("sidebar");
+      sb.classList.toggle("collapsed", isCollapsed);
+      sb.style.width = isCollapsed ? "68px" : "214px";
+      document.getElementById("collapseIcon").innerHTML = isCollapsed ? "&rsaquo;" : "&lsaquo;";
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.getElementById("playIcon").innerHTML = isPlaying ? "&#10074;&#10074;" : "&#9654;";
+      document.getElementById("nowArt").classList.toggle("playing", isPlaying);
+    }
+
+    function scrub(e) {
+      const r = e.currentTarget.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      document.getElementById("progressFill").style.width = (pct * 100).toFixed(1) + "%";
+      const sec = Math.round(pct * 187);
+      document.getElementById("timeCur").textContent = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}`;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const initialTheme = THEMES[params.get("theme")] ? params.get("theme") : "emerald";
+    const initialView = params.get("view") === "eq" ? "eq" : "home";
+    applyTheme(initialTheme);
+    setView(initialView);
+    document.getElementById("playIcon").innerHTML = "&#10074;&#10074;";
+  </script>
+</body>
+</html>

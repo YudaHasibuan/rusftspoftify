@@ -1,0 +1,26 @@
+/* RustSpotify Theme Preset — Graphite Cyan
+ * Salin isi file ini ke:
+ *   Windows: %LOCALAPPDATA%\rustspotify\custom.css
+ *   Linux:   ~/.local/share/rustspotify/custom.css
+ *   macOS:   ~/Library/Application Support/rustspotify/custom.css
+ * Perubahan langsung diterapkan otomatis (hot-reload).
+ */
+
+:root {
+  --bg-top: #101920;
+  --bg-bottom: #070b0e;
+  --bg-glow: rgba(34, 211, 238, 0.20);
+  --accent: #22d3ee;
+  --text-color: #eff6fa;
+  --muted-color: #8ba3b2;
+  --faint-color: #5e7685;
+  --ink-color: #04161b;
+  --surface-bg: #0e151b;
+  --surface-border: rgba(56, 189, 248, 0.13);
+  --button-bg: rgba(255, 255, 255, 0.045);
+  --button-hover-bg: rgba(34, 211, 238, 0.14);
+  --play-bg: #22d3ee;
+  --play-color: #04161b;
+  --glass-tint: 0.12;
+  --blur: 20px;
+}

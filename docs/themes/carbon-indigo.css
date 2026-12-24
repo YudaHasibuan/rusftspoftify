@@ -1,0 +1,26 @@
+/* RustSpotify Theme Preset — Carbon Indigo
+ * Salin isi file ini ke:
+ *   Windows: %LOCALAPPDATA%\rustspotify\custom.css
+ *   Linux:   ~/.local/share/rustspotify/custom.css
+ *   macOS:   ~/Library/Application Support/rustspotify/custom.css
+ * Perubahan langsung diterapkan otomatis (hot-reload).
+ */
+
+:root {
+  --bg-top: #141826;
+  --bg-bottom: #0a0c12;
+  --bg-glow: rgba(99, 102, 241, 0.28);
+  --accent: #818cf8;
+  --text-color: #f3f4f8;
+  --muted-color: #9ba3b8;
+  --faint-color: #6d7690;
+  --ink-color: #0f1226;
+  --surface-bg: #141826;
+  --surface-border: rgba(148, 163, 184, 0.14);
+  --button-bg: rgba(255, 255, 255, 0.05);
+  --button-hover-bg: rgba(129, 140, 248, 0.16);
+  --play-bg: #818cf8;
+  --play-color: #0f1226;
+  --glass-tint: 0.18;
+  --blur: 28px;
+}

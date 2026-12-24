@@ -1,0 +1,26 @@
+/* RustSpotify Theme Preset — Obsidian Emerald (Default)
+ * Salin isi file ini ke:
+ *   Windows: %LOCALAPPDATA%\rustspotify\custom.css
+ *   Linux:   ~/.local/share/rustspotify/custom.css
+ *   macOS:   ~/Library/Application Support/rustspotify/custom.css
+ * Perubahan langsung diterapkan otomatis (hot-reload).
+ */
+
+:root {
+  --bg-top: #111514;
+  --bg-bottom: #08090a;
+  --bg-glow: rgba(16, 185, 129, 0.22);
+  --accent: #10b981;
+  --text-color: #f4f6f5;
+  --muted-color: #9aa5a0;
+  --faint-color: #6b7671;
+  --ink-color: #04140e;
+  --surface-bg: #121615;
+  --surface-border: rgba(255, 255, 255, 0.08);
+  --button-bg: rgba(255, 255, 255, 0.05);
+  --button-hover-bg: rgba(16, 185, 129, 0.16);
+  --play-bg: #10b981;
+  --play-color: #04140e;
+  --glass-tint: 0.14;
+  --blur: 24px;
+}
