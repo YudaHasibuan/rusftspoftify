@@ -1338,6 +1338,20 @@ impl Desk {
         if let Some(skin) = skin::cards(ui, a, self.extra.skin.or(Some(Skin::Glass))) {
             self.set_skin(ui.ctx, skin)
         }
+        let active_theme_id = self.extra.theme_id.as_deref().unwrap_or("emerald");
+        if let Some(preset) = themes::picker(ui, active_theme_id) {
+            match themes::apply(ui.ctx, &preset) {
+                Ok(()) => {
+                    self.extra.theme_id = Some(preset.id.into());
+                    self.extra.custom_css = true;
+                    self.save();
+                    ui.ctx.toast(Some(Icon::Check), format!("Theme: {}", preset.name));
+                }
+                Err(err) => {
+                    ui.ctx.toast(Some(Icon::Info), format!("Theme error: {err}"));
+                }
+            }
+        }
         self.zoom_level(ui);
         if !css::spotify() && self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
             self.extra.plain ^= true;
@@ -1564,6 +1578,8 @@ impl Desk {
                 text(ui, sub(a, x + 102., 0., half - 110., 26.), tr(what), 14., Weight::Regular, MUTED);
             }
         }
+        group(ui, "Live Wrapped (Local Stats)");
+        stats::panel(ui, &mut self.stats);
         group(ui, tr("About Rustify"));
         let about = tf(
             "Rustify {version} is independent of Spotify AB.",

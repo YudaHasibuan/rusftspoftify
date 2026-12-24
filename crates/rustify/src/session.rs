@@ -342,6 +342,8 @@ impl Desk {
             mixer: Default::default(),
             updater: Default::default(),
             news: updater::News::startup(),
+            stats: stats::StatsTracker::load(),
+            lyric_card_rx: None,
             v: View::default(),
             #[cfg(not(feature = "lab"))]
             look: Look::of(skin),
@@ -522,6 +524,7 @@ impl Desk {
             };
         }
         user_data::save_preferences(p);
+        self.stats.save();
         if let Ok(bytes) = serde_json::to_vec(&self.extra) {
             let path = extras_path();
             let tmp = path.with_extension("tmp");
@@ -1656,6 +1659,22 @@ impl Desk {
         };
         self.track_transition(ctx, &display);
         self.audio = display;
+        self.stats.tick(&self.audio);
+        if let Some(rx) = self.lyric_card_rx.take() {
+            match rx.try_recv() {
+                Ok(Ok(path)) => {
+                    css::open_folder(&path);
+                    ctx.toast(Some(Icon::Check), "Lyric card saved to lyric-cards/");
+                }
+                Ok(Err(err)) => {
+                    ctx.toast(Some(Icon::Info), format!("Lyric card failed: {err}"));
+                }
+                Err(mpsc::TryRecvError::Empty) => {
+                    self.lyric_card_rx = Some(rx);
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {}
+            }
+        }
         self.touch_library();
         self.dj_tick(ctx);
         self.sleep_poll(Some(ctx));

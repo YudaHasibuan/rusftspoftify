@@ -15,12 +15,15 @@ mod i18n;
 mod instance;
 #[cfg(feature = "lab")]
 mod lab;
+mod lyric_card;
 mod media;
 mod mini;
 mod mixer;
 mod mix_ui;
 mod model;
 mod stage;
+mod stats;
+mod themes;
 mod verse;
 use rust_glass::winit::window::{Fullscreen, Window};
 #[cfg(any(not(windows), test))]
@@ -839,6 +842,8 @@ struct Desk {
     mixer: mixer::Mixer,
     updater: updater::Updater,
     news: Option<updater::News>,
+    stats: stats::StatsTracker,
+    lyric_card_rx: Option<mpsc::Receiver<Result<PathBuf, String>>>,
     v: View,
     look: Look,
     #[cfg(feature = "lab")]

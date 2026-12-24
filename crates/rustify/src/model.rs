@@ -497,6 +497,8 @@ pub struct Extras {
     pub hotkeys: bool,
     pub no_connect: bool,
     pub custom_css: bool,
+    #[serde(default)]
+    pub theme_id: Option<String>,
     pub skip_dj_speech: bool,
     #[serde(default)]
     pub dj_access: Option<bool>,

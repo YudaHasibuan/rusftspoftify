@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - "check/**"
     paths:
       - "crates/**"
       - "vendor/**"
@@ -24,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      - name: Run tests
+        run: cargo test --locked --workspace
       - name: Build RustSpotify (Windows x64)
         run: cargo build --locked --release --workspace
       - name: Package portable & setup exe
@@ -45,3 +48,4 @@ jobs:
         with:
           name: RustSpotify-SHA256SUMS
           path: dist/windows/SHA256SUMS.txt
+
