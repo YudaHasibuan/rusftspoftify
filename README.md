@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="assets/rustify_logo.png" width="96" alt="RustSpotify logo">
+  <img src="assets/rustify_logo.png" width="84" alt="Rustspotify app icon">
 </p>
 
-<h1 align="center">RustSpotify</h1>
+<p align="center">
+  <img src="assets/rustspotify_wordmark.png" width="460" alt="Rustspotify">
+</p>
 
 <p align="center">
   <strong>Modern Minimal Dark Spotify desktop client written in Rust — built on top of Rustify (MIT) with selectable design themes, live CSS hot-reload, and its own native audio engine.</strong>
