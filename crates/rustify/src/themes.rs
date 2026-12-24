@@ -236,6 +236,92 @@ pub fn picker(ui: &mut Ui, active_id: &str) -> Option<ThemePreset> {
     picked
 }
 
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct ThemeFile {
+    pub name: String,
+    pub id: String,
+    pub css: String,
+}
+
+pub fn themes_dir() -> std::path::PathBuf {
+    user_data::data_dir().join("themes")
+}
+
+/// Exports the active `custom.css` (or fallback preset) as a shareable JSON bundle.
+pub fn export_active(active_id: &str) -> Result<std::path::PathBuf, String> {
+    let dir = themes_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| format!("create themes dir: {e}"))?;
+    let css_text = std::fs::read_to_string(css::default_css_path())
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| {
+            by_id(active_id)
+                .unwrap_or(&PRESETS[0])
+                .css
+                .to_string()
+        });
+    let name = by_id(active_id)
+        .map(|p| p.name.to_string())
+        .unwrap_or_else(|| "Custom Theme".into());
+    let bundle = ThemeFile {
+        name,
+        id: active_id.to_string(),
+        css: css_text,
+    };
+    let json = serde_json::to_string_pretty(&bundle).map_err(|e| e.to_string())?;
+    let path = dir.join(format!("rustspotify-{}.json", active_id));
+    std::fs::write(&path, json).map_err(|e| format!("write theme: {e}"))?;
+    Ok(path)
+}
+
+/// Imports the newest valid `.json` or `.css` theme found in `themes_dir()`.
+pub fn import_latest(ctx: &mut Context) -> Result<String, String> {
+    let dir = themes_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| format!("create themes dir: {e}"))?;
+    let mut candidates: Vec<(std::time::SystemTime, std::path::PathBuf)> = std::fs::read_dir(&dir)
+        .map_err(|e| format!("read themes dir: {e}"))?
+        .flatten()
+        .filter_map(|e| {
+            let p = e.path();
+            let ext = p.extension()?.to_str()?.to_ascii_lowercase();
+            if ext == "json" || ext == "css" {
+                let modified = e.metadata().ok()?.modified().unwrap_or(std::time::UNIX_EPOCH);
+                Some((modified, p))
+            } else {
+                None
+            }
+        })
+        .collect();
+    candidates.sort_by(|a, b| b.0.cmp(&a.0));
+    let Some((_, path)) = candidates.into_iter().next() else {
+        css::open_folder(&dir);
+        return Err("Put a .json or .css theme in the themes folder".into());
+    };
+    let raw = std::fs::read_to_string(&path).map_err(|e| format!("read theme: {e}"))?;
+    let (label, css_text) = if path.extension().and_then(|s| s.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("json")) {
+        let parsed: ThemeFile = serde_json::from_str(&raw).map_err(|e| format!("invalid theme JSON: {e}"))?;
+        (parsed.name, parsed.css)
+    } else {
+        let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("Imported").to_string();
+        (name, raw)
+    };
+    let (theme, rules) = css::parse_css_with_stats(&css_text);
+    if rules == 0 {
+        return Err("theme file has no valid CSS rules".into());
+    }
+    let dst = css::default_css_path();
+    if let Some(parent) = dst.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let tmp = dst.with_extension("css.tmp");
+    std::fs::write(&tmp, &css_text).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &dst).map_err(|e| e.to_string())?;
+    css::set_active(theme);
+    css::apply_to_context(ctx, theme.accent.unwrap_or(ACCENT));
+    ctx.request_repaint();
+    Ok(label)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -261,5 +347,19 @@ mod tests {
         assert_eq!(by_id("cyan").map(|p| p.name), Some("Graphite Cyan"));
         assert_eq!(by_id("mono").map(|p| p.name), Some("OLED Mono"));
         assert!(by_id("unknown").is_none());
+    }
+
+    #[test]
+    fn theme_json_roundtrip_parses_css() {
+        let src = ThemeFile {
+            name: PRESETS[1].name.into(),
+            id: PRESETS[1].id.into(),
+            css: PRESETS[1].css.into(),
+        };
+        let raw = serde_json::to_string(&src).unwrap();
+        let back: ThemeFile = serde_json::from_str(&raw).unwrap();
+        let (theme, rules) = css::parse_css_with_stats(&back.css);
+        assert!(rules > 0);
+        assert_eq!(theme.accent, Some(Color::hex(PRESETS[1].accent)));
     }
 }

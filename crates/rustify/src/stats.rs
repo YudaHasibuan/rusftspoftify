@@ -304,8 +304,36 @@ fn format_minutes(ms: u64) -> String {
     }
 }
 
-/// Renders the Live Wrapped panel inside Settings.
-pub fn panel(ui: &mut Ui, tracker: &mut StatsTracker) {
+/// Builds a snapshot request for exporting the Live Wrapped share card PNG.
+pub fn wrapped_request(tracker: &StatsTracker) -> lyric_card::WrappedRequest {
+    let s = tracker.snapshot();
+    let theme = css::active();
+    lyric_card::WrappedRequest {
+        total_time: format_minutes(s.total_ms),
+        total_plays: s.total_plays,
+        streak_days: s.current_streak(day_index(now_unix_secs())),
+        unique_artists: s.unique_artists(),
+        top_tracks: s
+            .top_tracks(5)
+            .into_iter()
+            .map(|(t, ms)| (t.title.clone(), t.artist.clone(), format_minutes(ms)))
+            .collect(),
+        top_artists: s
+            .top_artists(3)
+            .into_iter()
+            .map(|(name, ms)| (name, format_minutes(ms)))
+            .collect(),
+        bg_top: theme.bg_top.unwrap_or(Color::hex(0x111514)),
+        bg_bottom: theme.bg_bottom.unwrap_or(Color::hex(0x08090a)),
+        accent: accent_color(),
+        text_color: text_color(),
+        muted_color: muted_color(),
+    }
+}
+
+/// Renders the Live Wrapped panel inside Settings. Returns `true` when Export Card is clicked.
+pub fn panel(ui: &mut Ui, tracker: &mut StatsTracker, exporting: bool) -> bool {
+    let mut export_clicked = false;
     let accent = accent_color();
     let muted = muted_color();
     let w = ui.available_width();
@@ -443,9 +471,23 @@ pub fn panel(ui: &mut Ui, tracker: &mut StatsTracker) {
     drop(tracks);
     if !has_tracks {
         para(ui, "Play a track to start building your local Live Wrapped stats.");
-    } else if action(ui, "Reset local stats", Icon::Trash, false) {
-        tracker.reset();
+    } else {
+        ui.horizontal(|ui| {
+            if action(
+                ui,
+                if exporting { "Saving card…" } else { "Export Wrapped PNG" },
+                Icon::Photo,
+                true,
+            ) && !exporting
+            {
+                export_clicked = true;
+            }
+            if action(ui, "Reset local stats", Icon::Trash, false) {
+                tracker.reset();
+            }
+        });
     }
+    export_clicked
 }
 
 #[cfg(test)]

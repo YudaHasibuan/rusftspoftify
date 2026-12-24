@@ -343,6 +343,7 @@ impl Desk {
             updater: Default::default(),
             news: updater::News::startup(),
             stats: stats::StatsTracker::load(),
+            focus: focus::FocusTimer::default(),
             lyric_card_rx: None,
             v: View::default(),
             #[cfg(not(feature = "lab"))]
@@ -1678,11 +1679,35 @@ impl Desk {
         self.touch_library();
         self.dj_tick(ctx);
         self.sleep_poll(Some(ctx));
+        if let Some(ev) = self.focus.poll() {
+            match ev {
+                focus::FocusEvent::FadeTo(vol) => {
+                    self.player.set_volume(vol);
+                }
+                focus::FocusEvent::FocusEnded { restore_volume } => {
+                    if self.audio.is_playing() {
+                        self.pause_active();
+                    }
+                    if let Some(vol) = restore_volume {
+                        self.player.set_volume(vol);
+                    }
+                    ctx.toast(Some(Icon::Check), "Focus session done — break time!");
+                }
+                focus::FocusEvent::BreakEnded => {
+                    ctx.toast(Some(Icon::Info), "Break over — ready for your next focus session!");
+                }
+            }
+        }
         ctx.quality = if self.extra.eco {
             Quality::Low
         } else {
             Quality::Reduced
         };
+        if self.extra.lite_mode {
+            ctx.theme.thick.blur = 0.;
+            ctx.theme.regular.blur = 0.;
+            ctx.theme.reduce_motion = true;
+        }
         ctx.theme.reduce_motion = self.extra.reduce;
         for _ in 0..10 {
             let Ok(evt) = self.rx.try_recv() else { break };

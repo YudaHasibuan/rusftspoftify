@@ -218,6 +218,17 @@ impl MiniWindow {
 
     /// Restore original geometry (or clamp it to a remaining monitor if the
     /// original display vanished), old maximized state, and normal window level.
+    /// Opens compact Always-on-Top mode directly into the floating lyrics view.
+    pub fn enter_lyrics(&mut self, w: &Window) -> bool {
+        if !self.enter(w) {
+            return false;
+        }
+        if !self.lyrics_open() {
+            self.toggle_lyrics(w);
+        }
+        true
+    }
+
     pub fn exit(&mut self, w: &Window) {
         let Some(saved) = self.saved.take() else { return; };
         self.lyrics_compact=None;

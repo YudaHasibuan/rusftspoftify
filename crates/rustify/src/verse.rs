@@ -154,11 +154,24 @@ impl Desk {
             .as_deref()
             .or(l.provider.as_deref())
             .unwrap_or(tr("Lyrics"));
-        let source = rect(b.left(), b.bottom() + 4., (width - 134.).max(80.), 24.);
+        let reserve = if !old && width >= 340. {
+            218.
+        } else if !old && width >= 220. {
+            134.
+        } else {
+            0.
+        };
+        let source = rect(b.left(), b.bottom() + 4., (width - reserve).max(80.), 24.);
         if flat {
             text(ui, source.translate(vec2(6., 0.)), provider, 13., Weight::Medium, Color::white(0.7))
         } else {
             center(ui, source, provider, 12., Weight::Medium, MUTED)
+        }
+        if !old && width >= 340. && self.can_mini_player() {
+            let float_btn = rect(b.right() - 210., b.bottom() + 2., 78., 28.);
+            if pill(ui, ("float-lyrics", &song.uri), float_btn, "Float", Some(Icon::Eye), false) {
+                self.v.floating_lyrics_requested = true;
+            }
         }
         if !old && width >= 220. {
             let exporting = self.lyric_card_rx.is_some();
@@ -321,6 +334,29 @@ impl Desk {
                         } else {
                             let color = shade.lerp(WHITE, lit.max(h * 0.50));
                             ui.painter().text_scaled(at, &layout, color, scale, origin);
+                        }
+                        if self.extra.romanize_lyrics && !old {
+                            if let Some(rom) = romanize::romanize_line(text) {
+                                let sub_size = (size * 0.44).clamp(11., 22.);
+                                let sub_style = TextStyle::new(sub_size)
+                                    .weight(Weight::Medium)
+                                    .wrap(wrap)
+                                    .align(style.align);
+                                let sub_layout = ui.layout_text(&rom, &sub_style);
+                                let sub_x = if big && !flat {
+                                    origin.x - sub_layout.size.x * 0.5
+                                } else if l.is_rtl {
+                                    origin.x - sub_layout.size.x
+                                } else {
+                                    origin.x
+                                };
+                                let sub_at = vec2(sub_x, at.y + layout.size.y * scale + 2.);
+                                ui.painter().text(
+                                    sub_at,
+                                    &sub_layout,
+                                    accent_color().fade(if on { 0.85 } else { 0.45 }),
+                                );
+                            }
                         }
                     }
                     ui.space(tail);
