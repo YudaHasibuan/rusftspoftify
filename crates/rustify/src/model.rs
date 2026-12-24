@@ -462,6 +462,15 @@ pub fn playlist_sort_order(tracks: &[Track], setting: PlaylistSortSetting) -> Ve
     });
     order
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LiteBackup {
+    pub eco: bool,
+    pub plain: bool,
+    pub reduce: bool,
+    pub artwork: ArtworkQuality,
+    pub canvas: bool,
+    pub eq_no_spectrum: bool,
+}
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Extras {
@@ -497,6 +506,14 @@ pub struct Extras {
     pub hotkeys: bool,
     pub no_connect: bool,
     pub custom_css: bool,
+    #[serde(default)]
+    pub theme_id: Option<String>,
+    #[serde(default)]
+    pub lite_mode: bool,
+    #[serde(default)]
+    pub lite_backup: Option<LiteBackup>,
+    #[serde(default)]
+    pub romanize_lyrics: bool,
     pub skip_dj_speech: bool,
     #[serde(default)]
     pub dj_access: Option<bool>,
@@ -666,6 +683,7 @@ pub struct View {
     pub radio_seq: u64,
     pub remote_ab: connect::RemoteAbRepeat,
     pub mini_requested: bool,
+    pub floating_lyrics_requested: bool,
     pub mini_artwork: mini::MiniArtwork,
     pub mini_lyrics: mini::MiniLyricsCache,
     pub recent_start: Option<(String, f64)>,

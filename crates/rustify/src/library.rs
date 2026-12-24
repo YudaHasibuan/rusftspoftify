@@ -1334,10 +1334,85 @@ impl Desk {
             );
         }
         group(ui, tr("Appearance"));
+        if self.setting_switch(ui, "Lite / Potato Mode (low-spec laptops)", self.extra.lite_mode) {
+            if !self.extra.lite_mode {
+                self.extra.lite_backup = Some(LiteBackup {
+                    eco: self.extra.eco,
+                    plain: self.extra.plain,
+                    reduce: self.extra.reduce,
+                    artwork: self.extra.artwork,
+                    canvas: self.extra.canvas,
+                    eq_no_spectrum: self.extra.eq_no_spectrum,
+                });
+                self.extra.lite_mode = true;
+                self.extra.eco = true;
+                self.extra.plain = true;
+                self.extra.reduce = true;
+                self.extra.canvas = false;
+                self.extra.eq_no_spectrum = true;
+                self.set_artwork(ui.ctx, ArtworkQuality::Low);
+                ui.ctx.theme.reduce_motion = true;
+                ui.ctx.theme.thick.blur = 0.;
+                ui.ctx.theme.regular.blur = 0.;
+                ui.ctx.quality = Quality::Low;
+                self.save();
+                ui.ctx.toast(Some(Icon::Check), "Lite Mode enabled (30 fps, no blur/canvas)");
+            } else {
+                self.extra.lite_mode = false;
+                if let Some(prev) = self.extra.lite_backup.take() {
+                    self.extra.eco = prev.eco;
+                    self.extra.plain = prev.plain;
+                    self.extra.reduce = prev.reduce;
+                    self.extra.canvas = prev.canvas;
+                    self.extra.eq_no_spectrum = prev.eq_no_spectrum;
+                    self.set_artwork(ui.ctx, prev.artwork);
+                    ui.ctx.theme.reduce_motion = prev.reduce;
+                }
+                self.look.apply(ui.ctx);
+                self.save();
+                ui.ctx.toast(Some(Icon::Check), "Lite Mode disabled (settings restored)");
+            }
+        }
+        para(ui, "Disables blur, canvas, spectrum & heavy motion, caps at 30 fps, and uses small covers.");
         let a = row(ui, skin::cards_height(ui.available_width()));
         if let Some(skin) = skin::cards(ui, a, self.extra.skin.or(Some(Skin::Glass))) {
             self.set_skin(ui.ctx, skin)
         }
+        let active_theme_id = self.extra.theme_id.clone().unwrap_or_else(|| "emerald".into());
+        if let Some(preset) = themes::picker(ui, &active_theme_id) {
+            match themes::apply(ui.ctx, &preset) {
+                Ok(()) => {
+                    self.extra.theme_id = Some(preset.id.into());
+                    self.extra.custom_css = true;
+                    self.save();
+                    ui.ctx.toast(Some(Icon::Check), format!("Theme: {}", preset.name));
+                }
+                Err(err) => {
+                    ui.ctx.toast(Some(Icon::Info), format!("Theme error: {err}"));
+                }
+            }
+        }
+        ui.horizontal(|ui| {
+            if action(ui, "Export theme (.json)", Icon::Share, false) {
+                match themes::export_active(&active_theme_id) {
+                    Ok(path) => {
+                        css::open_folder(&path);
+                        ui.ctx.toast(Some(Icon::Check), "Theme exported to themes/");
+                    }
+                    Err(err) => ui.ctx.toast(Some(Icon::Info), err),
+                }
+            }
+            if action(ui, "Import theme", Icon::Folder, false) {
+                match themes::import_latest(ui.ctx) {
+                    Ok(name) => {
+                        self.extra.custom_css = true;
+                        self.save();
+                        ui.ctx.toast(Some(Icon::Check), format!("Imported theme: {name}"));
+                    }
+                    Err(err) => ui.ctx.toast(Some(Icon::Info), err),
+                }
+            }
+        });
         self.zoom_level(ui);
         if !css::spotify() && self.setting_switch(ui, tr("Blurred artwork"), !self.extra.plain) {
             self.extra.plain ^= true;
@@ -1433,6 +1508,10 @@ impl Desk {
             },
         );
         group(ui, tr("Lyrics"));
+        if self.setting_switch(ui, "Dual-line romanization (KR / JP / RU)", self.extra.romanize_lyrics) {
+            self.extra.romanize_lyrics ^= true;
+            self.save();
+        }
         let b = self.setting(ui, tr("Text size"));
         let lyric_sizes = [tr("Small"), tr("Normal"), tr("Large")];
         if ui
@@ -1563,6 +1642,27 @@ impl Desk {
                 text(ui, sub(a, x, 0., 98., 26.), tr(key), 14., Weight::Medium, WHITE);
                 text(ui, sub(a, x + 102., 0., half - 110., 26.), tr(what), 14., Weight::Regular, MUTED);
             }
+        }
+        group(ui, "Smart Focus Timer (Pomodoro)");
+        if let Some(act) = focus::panel(ui, &mut self.focus, self.audio.volume) {
+            match act {
+                focus::FocusAction::Started => {
+                    ui.ctx.toast(Some(Icon::Check), "Focus session started");
+                }
+                focus::FocusAction::Stopped(Some(vol)) => {
+                    self.player.set_volume(vol);
+                    ui.ctx.toast(Some(Icon::Info), "Focus timer stopped");
+                }
+                focus::FocusAction::Stopped(None) => {
+                    ui.ctx.toast(Some(Icon::Info), "Focus timer stopped");
+                }
+            }
+        }
+        group(ui, "Live Wrapped (Local Stats)");
+        let exporting = self.lyric_card_rx.is_some();
+        if stats::panel(ui, &mut self.stats, exporting) && !exporting {
+            let req = stats::wrapped_request(&self.stats);
+            self.lyric_card_rx = Some(lyric_card::spawn_wrapped_export(req));
         }
         group(ui, tr("About Rustify"));
         let about = tf(

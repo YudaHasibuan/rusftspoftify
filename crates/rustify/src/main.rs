@@ -10,17 +10,22 @@ mod css;
 mod debug_info;
 mod dj;
 mod equalizer;
+mod focus;
 mod hotkeys;
 mod i18n;
 mod instance;
 #[cfg(feature = "lab")]
 mod lab;
+mod lyric_card;
 mod media;
 mod mini;
 mod mixer;
 mod mix_ui;
 mod model;
+mod romanize;
 mod stage;
+mod stats;
+mod themes;
 mod verse;
 use rust_glass::winit::window::{Fullscreen, Window};
 #[cfg(any(not(windows), test))]
@@ -595,7 +600,16 @@ impl App for Rustify {
                 }
             } else {
                 d.shell(ctx, self.glow.unwrap());
-                if std::mem::take(&mut d.v.mini_requested) && d.can_mini_player() {
+                if std::mem::take(&mut d.v.floating_lyrics_requested) && d.can_mini_player() {
+                    if let Some(w) = self.window.as_deref() {
+                        if self.mini.enter_lyrics(w) {
+                            d.v.search_history_open = false;
+                            d.v.editing = false;
+                            ctx.set_focus(None);
+                            ctx.request_repaint();
+                        }
+                    }
+                } else if std::mem::take(&mut d.v.mini_requested) && d.can_mini_player() {
                     if let Some(w) = self.window.as_deref() {
                         if self.mini.enter(w) {
                             d.v.search_history_open = false;
@@ -839,6 +853,9 @@ struct Desk {
     mixer: mixer::Mixer,
     updater: updater::Updater,
     news: Option<updater::News>,
+    stats: stats::StatsTracker,
+    focus: focus::FocusTimer,
+    lyric_card_rx: Option<mpsc::Receiver<Result<PathBuf, String>>>,
     v: View,
     look: Look,
     #[cfg(feature = "lab")]
