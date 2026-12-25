@@ -180,7 +180,7 @@ pub fn picker(ui: &mut Ui, active_id: &str) -> Option<ThemePreset> {
             let bottom = Color::hex(preset.bg_bottom);
             let surface = Color::hex(preset.surface);
 
-            let p = ui.painter();
+            let mut p = ui.painter();
             p.gradient(b, 14., top, bottom, vec2(0.2, 1.));
             p.stroke(
                 b,

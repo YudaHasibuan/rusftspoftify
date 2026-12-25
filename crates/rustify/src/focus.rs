@@ -159,7 +159,7 @@ pub fn panel(ui: &mut Ui, timer: &mut FocusTimer, current_volume: f32) -> Option
     ui.space(8.);
 
     let box_r = row(ui, 78.);
-    let p = ui.painter();
+    let mut p = ui.painter();
     p.fill(box_r, 14., Color::white(0.045));
     p.stroke(box_r, 14., 1., Color::white(0.08));
     let bar = rect(box_r.left() + 16., box_r.bottom() - 16., box_r.width() - 32., 6.);
@@ -235,3 +235,4 @@ mod tests {
         assert_eq!(t.phase, Phase::Idle);
     }
 }
+

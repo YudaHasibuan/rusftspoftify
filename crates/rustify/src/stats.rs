@@ -354,7 +354,7 @@ pub fn panel(ui: &mut Ui, tracker: &mut StatsTracker, exporting: bool) -> bool {
         let a = row(ui, 68.);
         for (i, (lbl, val)) in chunk.iter().enumerate() {
             let b = sub(a, i as f32 * (cw + gap), 0., cw, 68.);
-            let p = ui.painter();
+            let mut p = ui.painter();
             p.fill(b, 14., Color::white(0.05));
             p.stroke(b, 14., 1., Color::white(0.08));
             drop(p);
@@ -367,7 +367,7 @@ pub fn panel(ui: &mut Ui, tracker: &mut StatsTracker, exporting: bool) -> bool {
     // 24-hour activity heatmap (UTC)
     let max_h = stats.hourly_ms.iter().copied().max().unwrap_or(0).max(1);
     let chart = row(ui, 76.);
-    let p = ui.painter();
+    let mut p = ui.painter();
     p.fill(chart, 14., Color::white(0.04));
     p.stroke(chart, 14., 1., Color::white(0.07));
     let inner_w = chart.width() - 28.;
@@ -400,7 +400,7 @@ pub fn panel(ui: &mut Ui, tracker: &mut StatsTracker, exporting: bool) -> bool {
         for (i, (t, ms)) in tracks.iter().enumerate() {
             let r = row(ui, 34.);
             let frac = (*ms as f32 / top_ms as f32).clamp(0.02, 1.);
-            let p = ui.painter();
+            let mut p = ui.painter();
             p.fill(sub(r, 0., 3., r.width() * frac, 28.), 8., accent.fade(0.13));
             drop(p);
             text(
@@ -436,7 +436,7 @@ pub fn panel(ui: &mut Ui, tracker: &mut StatsTracker, exporting: bool) -> bool {
         for (i, (name, ms)) in artists.iter().enumerate() {
             let r = row(ui, 32.);
             let frac = (*ms as f32 / top_ms as f32).clamp(0.02, 1.);
-            let p = ui.painter();
+            let mut p = ui.painter();
             p.fill(sub(r, 0., 3., r.width() * frac, 26.), 8., Color::white(0.07));
             drop(p);
             text(
