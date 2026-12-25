@@ -1432,7 +1432,7 @@ mod tests {
         assert!(!pending_news(&dir, CURRENT_VERSION));
         fs::remove_dir_all(dir).unwrap();
         assert!(include_str!("../../../RELEASE_NOTES.md")
-            .starts_with(&format!("# Rustify {CURRENT_VERSION}")));
+            .starts_with(&format!("# Rustspotify v{CURRENT_VERSION}")));
         assert!((1..=3).contains(&highlights().count()));
     }
 

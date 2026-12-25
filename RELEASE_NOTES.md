@@ -1,5 +1,11 @@
 # Rustspotify v1.0.0
 
+## What’s new
+
+- One-Click Theme Switcher (Obsidian Emerald, Carbon Indigo, Graphite Cyan, OLED Mono) with JSON/CSS import & export.
+- Instant Lyric Card Studio (1080×1350 PNG), Desktop Floating Lyrics, and offline dual-line romanization (KR / JP / RU).
+- Live Wrapped local stats + PNG share card, 1-Click Lite / Potato Mode, and Smart Focus Pomodoro timer with auto-fade.
+
 Rilis perdana **Rustspotify** — klien Spotify desktop berbasis Rust dengan tema default **Obsidian Emerald**, identitas visual baru (`R • ustspotify` + ikon monogram `R`), serta 9 fitur baru di atas fondasi Rustify (MIT).
 
 ## Fitur Baru v1.0.0
